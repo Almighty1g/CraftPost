@@ -1,0 +1,8 @@
+## Interface: 16001, 11507, 11508
+## Title: CraftPost
+## Notes: Saves every recipe your professions know and builds a copy-ready list for Discord or forums (/craftpost)
+## Author: Shandra Lear
+## Version: 1.2.0
+## SavedVariables: CraftPostDB
+
+CraftPost.lua

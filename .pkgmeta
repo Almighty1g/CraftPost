@@ -1,0 +1,5 @@
+package-as: CraftPost
+
+ignore:
+  - media
+  - README.md
