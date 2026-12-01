@@ -2,8 +2,12 @@
 -- Run from the addon folder:  luajit tests/run.lua   (LuaJIT = Lua 5.1, like WoW)
 
 local NOOP = function() end
-local frameMT = { __index = function() return NOOP end }
-function CreateFrame() return setmetatable({}, frameMT) end
+local frameMT = {}
+local function newFrame() return setmetatable({}, frameMT) end
+frameMT.__index = function() return newFrame end   -- every frame method returns another stub frame
+function CreateFrame() return newFrame() end
+UISpecialFrames = {}
+tinsert = table.insert
 function GetRealmName() return "Forever" end
 local ME = { name = "Shandra", guid = "Player-1-0000AAAA" }
 function UnitName() return ME.name end
@@ -18,7 +22,7 @@ local printed = {}
 print = function(s) table.insert(printed, s) end
 
 local ns = {}
-for _, f in ipairs({ "Core", "Scan", "Format", "UI", "Ad", "Sniper", "Tooltip", "Commands" }) do
+for _, f in ipairs({ "Core", "Scan", "Format", "UI", "Ad", "Sniper", "Tooltip", "Raid", "Commands" }) do
   local chunk = assert(loadfile(f .. ".lua"))
   chunk("CraftPost", ns)
 end
@@ -196,9 +200,22 @@ printed = {}
 ns.reply()
 check("lead dropped on snipe off", (printed[#printed] or ""):find("no customer yet", 1, true), printed[#printed])
 
--- 8. slash command smoke test (no errors)
+-- 8. raid prep
+CraftPostDB["Forever-Altmage"].Alchemy.groups[1].items = { "Elixir of the Mongoose", "Flask of Distilled Wisdom" }
+ns.indexDirty = true
+check("raid class prefix", ns.raidClass("warr") == "Warrior" and ns.raidClass("x") == nil)
+local rt, rn = ns.buildRaid("Warrior", "list")
+check("raid warrior", rt and rt:find("Elixir of the Mongoose (Altmage)", 1, true) and rt:find("Weapon - Crusader (Farmer, Shandra)", 1, true)
+  and rt:find("Gloves - Minor Haste (Shandra)", 1, true) and not rt:find("Distilled Wisdom", 1, true), rt)
+local pt = ns.buildRaid("Priest", "list")
+check("raid healer", pt and pt:find("Flask of Distilled Wisdom", 1, true) and not pt:find("Crusader", 1, true), pt)
+local at, _, ac = ns.buildRaid(nil, "discord")
+check("raid every class", at and ac >= 5 and at:find("__**Rogue raid prep**__", 1, true), ac)
+check("raid nothing", ns.buildRaid("Mage", "list") == nil or not ns.buildRaid("Mage", "list"):find("Crusader", 1, true))
+
+-- 9. slash command smoke test (no errors)
 local okCmd, err = pcall(function()
-  for _, c in ipairs({ "help", "find crusader", "snipe test LF enchanter", "ad preview", "ad list", "version" }) do
+  for _, c in ipairs({ "help", "find crusader", "snipe test LF enchanter", "ad preview", "ad list", "version", "raid", "raid war discord", "raid bogus" }) do
     SlashCmdList.CRAFTPOST(c)
   end
 end)
