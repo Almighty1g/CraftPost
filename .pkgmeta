@@ -2,4 +2,8 @@ package-as: CraftPost
 
 ignore:
   - media
+  - tests
   - README.md
+  - CHANGELOG.md
+  - .github
+  - .luacheckrc

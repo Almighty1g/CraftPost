@@ -1,8 +1,20 @@
 ## Interface: 16001, 11507, 11508
 ## Title: CraftPost
-## Notes: Saves every recipe your professions know and builds a copy-ready list for Discord or forums (/craftpost)
+## Notes: Saves every recipe your professions know, builds copy-ready lists (Discord too), posts trade ads and finds customers in Trade chat (/craftpost)
 ## Author: Shandra Lear
-## Version: 1.2.0
+## Version: 1.3.0
 ## SavedVariables: CraftPostDB
+## IconTexture: Interface\Icons\Trade_Engraving
+## Category: Professions
+## X-Curse-Project-ID: 1840433
+## X-Website: https://github.com/Almighty1g/CraftPost
+## X-License: MIT
 
-CraftPost.lua
+Core.lua
+Scan.lua
+Format.lua
+UI.lua
+Ad.lua
+Sniper.lua
+Tooltip.lua
+Commands.lua
