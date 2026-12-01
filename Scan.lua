@@ -13,9 +13,12 @@ function ns.skillFromSkillLines(prof)
 end
 
 -- the clickable [Profession] link for the window that is open right now (nil if the client has none)
+-- (a list with missing APIs has nil holes, and ipairs stops at the first one, so loop by count)
 function ns.profLink()
   local T = C_TradeSkillUI
-  for _, fn in ipairs({ T and T.GetTradeSkillListLink, GetTradeSkillListLink, GetCraftListLink }) do
+  local fns = { T and T.GetTradeSkillListLink, GetTradeSkillListLink, GetCraftListLink }
+  for i = 1, 3 do
+    local fn = fns[i]
     if fn then
       local ok, link = pcall(fn)
       if ok and type(link) == "string" and link:find("|H") then return link end
@@ -26,7 +29,10 @@ end
 -- true when the open window is someone else's profession (their link), a guild view or an NPC
 function ns.viewingOther()
   local T = C_TradeSkillUI
-  for _, fn in ipairs({ T and T.IsTradeSkillLinked, T and T.IsTradeSkillGuild, T and T.IsNPCCrafting, IsTradeSkillLinked }) do
+  local fns = { T and T.IsTradeSkillLinked, T and T.IsTradeSkillGuild, T and T.IsTradeSkillGuildMember,
+    T and T.IsNPCCrafting, IsTradeSkillLinked, IsTradeSkillGuild }
+  for i = 1, 6 do
+    local fn = fns[i]
     if fn then
       local ok, v = pcall(fn)
       if ok and v then return true end
@@ -58,7 +64,7 @@ local function scanCraft()
     if kind == "header" then header = name
     elseif name then current = addItem(groups, current, header or "", name); count = count + 1 end
   end
-  ns.store(prof, groups, count, level)
+  return ns.store(prof, groups, count, level)
 end
 
 -- Classic TradeSkill API (everything else)
@@ -75,7 +81,7 @@ local function scanTradeSkill(expand)
     if kind == "header" or kind == "subheader" then header = name
     elseif name then current = addItem(groups, current, header or "", name); count = count + 1 end
   end
-  ns.store(prof, groups, count, level)
+  return ns.store(prof, groups, count, level)
 end
 
 -- Modern API (C_TradeSkillUI), used by WoW Forever and newer clients
@@ -138,14 +144,20 @@ local function scanModern()
       count = count + 1
     end
   end
-  ns.store(prof, groups, count, level)
+  -- GetAllRecipeIDs is the whole list, not what the window's filters show, so this scan replaces
+  return ns.store(prof, groups, count, level, true)
 end
 
+-- Returns "updated" (with the recipe count), "other" (someone else's profession) or "none".
 function ns.scanAll(expand)
-  if ns.viewingOther() then return end
-  pcall(scanCraft)
-  pcall(scanTradeSkill, expand)
-  pcall(scanModern)
+  if ns.viewingOther() then return "other" end
+  local best
+  for _, fn in ipairs({ scanCraft, scanTradeSkill, scanModern }) do
+    local ok, n = pcall(fn, expand)
+    if ok and n and (not best or n > best) then best = n end
+  end
+  if best then return "updated", best end
+  return "none"
 end
 
 -- Update events fire many times a second while crafting. Scan once, half a second after they stop.

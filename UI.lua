@@ -1,7 +1,20 @@
 -- CraftPost copy box: a movable window with the text selected, ready for Ctrl+C.
+-- `text` can be a list of pages (Discord messages); then only the current page is in the box and
+-- Prev / Next buttons move between them, so one copy is always one message.
 local _, ns = ...
 
 local box
+local function showPage()
+  local pages, i = box.pages, box.page
+  local multi = #pages > 1
+  box.title:SetText(box.baseTitle .. (multi and (" - message %d of %d"):format(i, #pages) or ""))
+  box.edit:SetText(pages[i])
+  box.edit:HighlightText()
+  box.edit:SetFocus()
+  if multi then box.prev:Show(); box.next:Show() else box.prev:Hide(); box.next:Hide() end
+  if box.prev.SetEnabled then box.prev:SetEnabled(i > 1); box.next:SetEnabled(i < #pages) end
+end
+
 function ns.showBox(text, title)
   if not box then
     box = CreateFrame("Frame", "CraftPostFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -31,12 +44,18 @@ function ns.showBox(text, title)
     edit:SetScript("OnEscapePressed", function() box:Hide() end)
     scroll:SetScrollChild(edit)
     box.edit = edit
+    local prev = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
+    prev:SetSize(70, 22); prev:SetPoint("BOTTOMLEFT", 18, 14); prev:SetText("< Prev")
+    prev:SetScript("OnClick", function() if box.page > 1 then box.page = box.page - 1; showPage() end end)
+    local nxt = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
+    nxt:SetSize(70, 22); nxt:SetPoint("BOTTOMRIGHT", -18, 14); nxt:SetText("Next >")
+    nxt:SetScript("OnClick", function() if box.page < #box.pages then box.page = box.page + 1; showPage() end end)
+    box.prev, box.next = prev, nxt
     tinsert(UISpecialFrames, "CraftPostFrame")
   end
-  box.title:SetText(title)
-  box.edit:SetText(text)
-  box.edit:HighlightText()
-  box.edit:SetFocus()
+  box.pages = type(text) == "table" and text or { text }
+  box.page, box.baseTitle = 1, title
+  showPage()
   box:Show()
 end
 

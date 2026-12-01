@@ -21,6 +21,7 @@ function ns.adSettings()
     a = { channel = "trade", every = 10, button = true }
     db.__ad[k] = a
   end
+  a.queue, a.parts, a.partAt = nil, nil, nil   -- 1.3.0 saved unfinished ads; they're session-only now
   return a
 end
 
@@ -74,41 +75,60 @@ function ns.buildAd()
     cur = cur .. post
   end
   if cur ~= "" then table.insert(msgs, cur) end
+  -- last check: nothing goes out over the limit (a 255-character message with no {links} could)
+  for i, m in ipairs(msgs) do msgs[i] = ns.utf8cut(m, MAX_LEN) end
   return msgs
 end
 
+-- Channel by name. Matches the channel's own name ("Trade" in "Trade - City"), not anything that starts
+-- with it, so "trade" never picks "Trade (Services)". A number must be a channel you're in.
 function ns.findChannel(want)
   want = (want or "trade"):lower()
   if want == "say" or want == "yell" or want == "guild" then return want:upper() end
   local n = tonumber(want)
-  if n then return "CHANNEL", n end
+  if n then
+    local id = GetChannelName(n)
+    if id and id > 0 then return "CHANNEL", id end
+    return
+  end
   for i = 1, 20 do
     local id, name = GetChannelName(i)
-    if id and id > 0 and name and name:lower():find(want, 1, true) == 1 then return "CHANNEL", id end
+    if id and id > 0 and name then
+      local base = name:lower():gsub("%s+%-%s+.*$", "")
+      if base == want then return "CHANNEL", id end
+    end
   end
 end
 
 local function send(msg, kind, id)
   local fn = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  fn(msg, kind, nil, id)
+  return pcall(fn, msg, kind, nil, id)
 end
+
+-- The unfinished part of a multi-part ad. Session-only, and tied to the channel it started in and the
+-- exact text: changing the channel, message or professions (or a reload) drops it.
+local draft
+function ns.cancelDraft() draft = nil end
+function ns.adDraft() return draft end
 
 -- one click = one message
 function ns.postAd()
   local a = ns.adSettings()
   local now = time()
-  if a.queue and (now - (a.partAt or 0) > PART_TTL) then a.queue = nil end
   local kind, id = ns.findChannel(a.channel)
+  if draft and (now - draft.at > PART_TTL or draft.channel ~= a.channel or draft.kind ~= kind or draft.id ~= id) then
+    draft = nil
+  end
   if not kind then
-    ns.say("you're not in the '" .. (a.channel or "trade") .. "' channel. Trade only works in a capital city. Try: /craftpost ad channel general")
+    ns.say("you're not in the '" .. (a.channel or "trade") .. "' channel. Trade only works in a capital city.")
     return
   end
-  if a.queue and #a.queue > 0 then
-    local wait = PART_GAP - (now - (a.partAt or 0))
+  if draft then
+    local wait = PART_GAP - (now - draft.at)
     if wait > 0 then ns.say(("next part in %ds."):format(wait)); return end
-    send(table.remove(a.queue, 1), kind, id)
-    a.partAt = now
-    if #a.queue == 0 then a.queue = nil; ns.say("ad posted (all parts).") end
+    if not send(draft.msgs[draft.next], kind, id) then ns.say("that part didn't send. Click again to retry."); return end
+    draft.next, draft.at = draft.next + 1, now
+    if draft.next > #draft.msgs then draft = nil; ns.say("ad posted (all parts).") end
     ns.updateButton()
     return
   end
@@ -116,11 +136,10 @@ function ns.postAd()
   if wait > 0 then ns.say(("posted %ds ago. Wait %ds so you don't get muted for spam."):format(MIN_GAP - wait, wait)); return end
   local msgs = ns.buildAd()
   if not msgs then ns.say("nothing to post. Open a profession window first, or turn one on: /craftpost ad list"); return end
-  send(msgs[1], kind, id)
-  a.last, a.partAt, a.reminded = now, now, false
+  if not send(msgs[1], kind, id) then ns.say("the ad didn't send. Click again to retry."); return end
+  a.last, a.reminded = now, false
   if #msgs > 1 then
-    a.queue, a.parts = {}, #msgs
-    for i = 2, #msgs do table.insert(a.queue, msgs[i]) end
+    draft = { msgs = msgs, next = 2, at = now, channel = a.channel, kind = kind, id = id }
     ns.say(("part 1 of %d posted. Click Post Ad again for the next part."):format(#msgs))
   end
   ns.updateButton()
@@ -132,9 +151,8 @@ function ns.updateButton()
   if not adButton then return end
   local a = ns.adSettings()
   local since = time() - (a.last or 0)
-  if a.queue and #a.queue > 0 and time() - (a.partAt or 0) <= PART_TTL then
-    local n = (a.parts or (#a.queue + 1))
-    adButton:SetText(("|cffffd100Post %d/%d|r"):format(n - #a.queue + 1, n))
+  if draft and time() - draft.at <= PART_TTL then
+    adButton:SetText(("|cffffd100Post %d/%d|r"):format(draft.next, #draft.msgs))
   elseif since < MIN_GAP then
     adButton:SetText(("Post Ad (%d)"):format(MIN_GAP - since))
   elseif a.every and a.every > 0 and a.last and since >= a.every * 60 then
@@ -164,7 +182,8 @@ function ns.makeButton()
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine("CraftPost ad")
-    local msgs = ns.buildAd()
+    local msgs = draft and draft.msgs or ns.buildAd()
+    if draft then GameTooltip:AddLine(("Next: part %d of %d"):format(draft.next, #draft.msgs), 1, 0.82, 0) end
     if msgs then for _, m in ipairs(msgs) do GameTooltip:AddLine(m, 1, 1, 1, true) end end
     GameTooltip:AddLine("Left-click: post   Right-drag: move", 0.6, 0.6, 0.6)
     GameTooltip:AddLine("Key binding: Options > Key Bindings > CraftPost", 0.6, 0.6, 0.6)
@@ -217,6 +236,7 @@ function ns.adCommand(raw)
     for i, m in ipairs(msgs) do ns.say(("preview %d/%d: %s"):format(i, #msgs, m)) end
     return
   end
+  if cmd ~= "every" then draft = nil end   -- msg, channel or a profession toggle: the unfinished ad is stale
   if cmd == "msg" or cmd == "message" then
     if rest == "" or rest:lower() == "default" then a.msg = nil; ns.say("message reset to: " .. DEFAULT_MSG); return end
     a.msg = rest
@@ -257,7 +277,7 @@ local function captureLinks(text)
   if not c then return end
   local me = UnitGUID and UnitGUID("player")
   local function save(link, label)
-    if link:find("Player%-") and me and not link:find(me, 1, true) then return end -- someone else's link
+    if not (me and link:find(me, 1, true)) then return end -- only links that are provably yours
     for prof, data in pairs(c) do
       if type(data) == "table" and label:find(prof, 1, true) then
         if data.link ~= link then data.link = link; ns.say("saved your " .. prof .. " link for the trade ad.") end

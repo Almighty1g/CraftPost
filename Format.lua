@@ -97,7 +97,7 @@ function ns.splitForDiscord(text, max)
     while #line > max do
       local cut = max
       local comma = line:sub(1, max):match(".*(), ")
-      if comma and comma > max / 2 then cut = comma end
+      if comma and comma > max / 2 then cut = comma else cut = #ns.utf8cut(line, max) end
       push(line:sub(1, cut))
       line = line:sub(cut + 1):gsub("^%s+", "")
     end
@@ -107,14 +107,9 @@ function ns.splitForDiscord(text, max)
   return parts
 end
 
-function ns.discordText(text)
-  local parts = ns.splitForDiscord(text)
-  if #parts == 1 then return parts[1], 1 end
-  local out = {}
-  for i, p in ipairs(parts) do
-    table.insert(out, ("----- message %d of %d (paste separately) -----\n%s"):format(i, #parts, p))
-  end
-  return table.concat(out, "\n\n"), #parts
+-- Discord pages: the copy box shows one at a time (Next / Prev), so each copy is one message.
+function ns.discordPages(text)
+  return ns.splitForDiscord(text)
 end
 
 -- every saved character, this realm first

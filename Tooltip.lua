@@ -13,15 +13,28 @@ function ns.tooltipLine(itemName)
   end
   local hits = ns.recipeIndex()[name:lower()]
   if hits then
+    -- one entry per character; two characters with the same name get their realm added
+    local chars, nameCount = {}, {}
+    for _, h in ipairs(hits) do
+      if not chars[h.char] then
+        chars[h.char] = true
+        local n = ns.splitKey(h.char)
+        nameCount[n] = (nameCount[n] or 0) + 1
+      end
+    end
     local who, seen = {}, {}
     for _, h in ipairs(hits) do
-      local n = ns.splitKey(h.char)
-      if not seen[n] then seen[n] = true; table.insert(who, n) end
+      if not seen[h.char] then
+        seen[h.char] = true
+        local n, realm = ns.splitKey(h.char)
+        table.insert(who, (nameCount[n] > 1 and realm ~= "") and (n .. " (" .. realm .. ")") or n)
+      end
     end
     local verb = isRecipeItem and "Known by " or "Can craft: "
     return "CraftPost: " .. verb .. table.concat(who, ", "), 0.2, 1, 0.6
   elseif isRecipeItem then
-    return "CraftPost: not learned by your characters", 1, 0.4, 0.4
+    -- only as good as what's been scanned, so don't claim "not learned"
+    return "CraftPost: no match in your saved scans", 1, 0.6, 0.4
   end
 end
 
