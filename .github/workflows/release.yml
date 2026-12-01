@@ -1,5 +1,5 @@
 # Push a tag like v1.3.0 -> builds the zip, makes a GitHub release, and uploads to CurseForge.
-# CurseForge upload needs:
+# CurseForge project 1840433 (set in the .toc); upload needs:
 #   1. "## X-Curse-Project-ID: <id>" in CraftPost.toc (from the CurseForge project page)
 #   2. a repo secret named CF_API_KEY (CurseForge > My Account > API Tokens)
 # Without them it still builds the GitHub release and skips CurseForge.
