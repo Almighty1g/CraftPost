@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.4.0
-- New: raid prep. `/craftpost raid` lists, for every class, the flasks, elixirs, potions, food, enchants, weapon oils/stones and engineering items your characters can make, with who makes each. `/craftpost raid warrior` shows one class; add `discord` for Discord pages. Only recipes in your saved scans appear.
+- New: raid prep. `/craftpost raid` lists, for every class, the flasks, elixirs, potions, food, enchants, weapon oils/stones and engineering items your characters can make, with who makes each. `/craftpost raid warrior` shows one class; add `discord` for Discord pages. Lists follow the WoW Forever raid prep guide (Natural flasks, Elixir of Greater Strength, Elixir of Brute Force, Elixir of the Sages, Mageblood Elixir, Flask of Chromatic Resistance). Only recipes in your saved scans appear.
 
 ## 1.3.1
 - Fix: customer finder no longer ignores buyers who say "will tip". Seller lines ("tips welcome", "for tips", "your mats") are still ignored.

@@ -5,8 +5,13 @@ local _, ns = ...
 
 local CATS = { "Flasks", "Elixirs", "Potions", "Food", "Enchants", "Weapon buffs", "Engineering" }
 
--- for every class: resistance and emergency potions
+-- Lists follow the WoW Forever raid prep guide (overgear.com, Nov 2026) plus classic staples.
+-- Natural flasks: +30 Stamina anywhere, the 2% bonus only in Mount Hyjal / Hyjal Summit / Barrow Deeps.
+-- Classic flasks are the pick for Onyxia. Forever renamed Elixir of the Giants to Elixir of Greater Strength.
+
+-- for every class: resistance and emergency potions, resistance flask, stat enchants
 local COMMON = {
+  Flasks = { "Flask of Chromatic Resistance" },
   Potions = { "Major Healing Potion", "Free Action Potion", "Limited Invulnerability Potion",
     "Greater Fire Protection Potion", "Greater Nature Protection Potion", "Greater Shadow Protection Potion",
     "Greater Frost Protection Potion", "Greater Arcane Protection Potion", "Restorative Potion" },
@@ -16,9 +21,10 @@ local COMMON = {
 }
 
 local MELEE = {
-  Flasks = { "Flask of the Titans" },
-  Elixirs = { "Elixir of the Mongoose", "Elixir of Giants", "Elixir of Greater Agility", "Elixir of Fortitude" },
-  Food = { "Grilled Squid", "Smoked Desert Dumplings" },
+  Flasks = { "Flask of Natural Precision", "Flask of Natural Aggression", "Flask of Natural Accuracy",
+    "Flask of Natural Swiftness", "Flask of the Titans" },
+  Elixirs = { "Elixir of the Mongoose", "Elixir of Greater Strength", "Elixir of Giants", "Elixir of Greater Agility" },
+  Food = { "Smoked Desert Dumplings", "Tender Wolf Steak", "Grilled Squid" },
   Enchants = { "Enchant Weapon - Crusader", "Enchant Weapon - Agility", "Enchant Weapon - Strength",
     "Enchant 2H Weapon - Agility", "Enchant Gloves - Greater Agility", "Enchant Gloves - Greater Strength",
     "Enchant Gloves - Minor Haste", "Enchant Bracer - Superior Strength", "Enchant Boots - Greater Agility",
@@ -27,25 +33,28 @@ local MELEE = {
   Engineering = { "Thorium Grenade", "Dense Dynamite", "Goblin Sapper Charge" },
 }
 local TANK = {
-  Elixirs = { "Elixir of Superior Defense", "Elixir of Fortitude" },
+  Flasks = { "Flask of the Titans", "Flask of Natural Precision", "Flask of Natural Accuracy" },
+  Elixirs = { "Elixir of Greater Defense", "Elixir of Brute Force", "Elixir of Superior Defense", "Elixir of Fortitude" },
   Potions = { "Greater Stoneshield Potion" },
   Food = { "Dirge's Kickin' Chimaerok Chops" },
   Enchants = { "Enchant Cloak - Greater Defense", "Enchant Bracer - Superior Stamina", "Enchant Boots - Greater Stamina",
     "Enchant Shield - Greater Stamina", "Enchant Gloves - Threat" },
+  ["Weapon buffs"] = { "Dense Sharpening Stone", "Dense Weightstone" },
 }
 local CASTER = {
-  Flasks = { "Flask of Supreme Power" },
+  Flasks = { "Flask of Natural Accuracy", "Flask of Natural Aggression", "Flask of Natural Swiftness",
+    "Flask of Supreme Power" },
   Elixirs = { "Greater Arcane Elixir", "Elixir of Greater Intellect" },
-  Potions = { "Major Mana Potion", "Mageblood Potion" },
-  Food = { "Runn Tum Tuber Surprise", "Nightfin Soup" },
+  Potions = { "Major Mana Potion" },
+  Food = { "Nightfin Soup" },
   Enchants = { "Enchant Weapon - Spell Power", "Enchant Bracer - Greater Intellect" },
   ["Weapon buffs"] = { "Brilliant Wizard Oil", "Wizard Oil" },
 }
 local HEALER = {
-  Flasks = { "Flask of Distilled Wisdom" },
-  Elixirs = { "Elixir of Greater Intellect" },
+  Flasks = { "Flask of Natural Swiftness", "Flask of Distilled Wisdom" },
+  Elixirs = { "Mageblood Elixir", "Elixir of the Sages", "Elixir of Greater Intellect" },
   Potions = { "Major Mana Potion", "Mageblood Potion" },
-  Food = { "Nightfin Soup", "Sagefish Delight" },
+  Food = { "Runn Tum Tuber Surprise", "Sagefish Delight" },
   Enchants = { "Enchant Weapon - Healing Power", "Enchant Bracer - Healing", "Enchant Gloves - Healing Power",
     "Enchant Bracer - Superior Spirit", "Enchant Bracer - Greater Intellect" },
   ["Weapon buffs"] = { "Brilliant Mana Oil", "Lesser Mana Oil" },
@@ -56,8 +65,10 @@ local CLASSES = {
   Warrior = { MELEE, TANK, { Potions = { "Mighty Rage Potion", "Great Rage Potion" } } },
   Rogue = { MELEE, { ["Weapon buffs"] = { "Instant Poison VI", "Deadly Poison V", "Crippling Poison II",
     "Wound Poison IV", "Mind-numbing Poison III" } } },
-  Hunter = { { Elixirs = { "Elixir of the Mongoose", "Elixir of Greater Agility" }, Potions = { "Major Mana Potion" },
-    Food = { "Grilled Squid" },
+  Hunter = { { Flasks = { "Flask of Natural Accuracy", "Flask of Natural Aggression", "Flask of Natural Swiftness",
+      "Flask of the Titans" },
+    Elixirs = { "Elixir of the Mongoose", "Elixir of Greater Agility" }, Potions = { "Major Mana Potion" },
+    Food = { "Grilled Squid", "Tender Wolf Steak" },
     Enchants = { "Enchant 2H Weapon - Agility", "Enchant Weapon - Agility", "Enchant Gloves - Greater Agility",
       "Enchant Boots - Greater Agility", "Enchant Bracer - Greater Intellect" },
     Engineering = { "Sniper Scope", "Deadly Scope", "Hi-Impact Mithril Slugs", "Thorium Shells", "Thorium Grenade" } } },
@@ -65,7 +76,7 @@ local CLASSES = {
     Enchants = { "Enchant Gloves - Fire Power", "Enchant Gloves - Frost Power" } } },
   Warlock = { CASTER, { Elixirs = { "Elixir of Shadow Power" }, Enchants = { "Enchant Gloves - Shadow Power" } } },
   Priest = { HEALER, CASTER, { Elixirs = { "Elixir of Shadow Power" } } },
-  Druid = { HEALER, TANK, { Elixirs = { "Elixir of the Mongoose" } } },
+  Druid = { HEALER, TANK, { Elixirs = { "Elixir of the Mongoose" }, Potions = { "Mighty Rage Potion" } } },
   Paladin = { HEALER, MELEE },
   Shaman = { HEALER, MELEE, CASTER },
 }
