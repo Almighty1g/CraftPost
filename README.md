@@ -25,6 +25,17 @@ looking for something you can craft.
 Tooltips: hover a recipe item ("Formula: Enchant Weapon - Crusader") or a crafted item and CraftPost says
 which of your characters know it, or that none of your saved scans have it.
 
+## Raid prep
+A menu for your guild: what your characters can make for each class before a raid.
+
+- `/craftpost raid`: every class
+- `/craftpost raid warrior`: one class (`war`, `pri`, `sha` work too)
+- `/craftpost raid mage discord`: Discord formatting, one message at a time
+
+Each line says who makes it: `Elixirs: Elixir of the Mongoose (Altmage)`. Flasks, elixirs, potions
+(including resistance potions), food, enchants, weapon oils/stones/poisons and engineering items.
+Only recipes in your saved scans show up, so open each character's profession windows once.
+
 ## Trade chat ad
 CraftPost can post your clickable profession links (the same [Enchanting] link the profession window makes) to Trade chat.
 

@@ -2,7 +2,7 @@
 ## Title: CraftPost
 ## Notes: Saves every recipe your professions know, builds copy-ready lists (Discord too), posts trade ads and finds customers in Trade chat (/craftpost)
 ## Author: Shandra Lear
-## Version: 1.3.1
+## Version: 1.4.0
 ## SavedVariables: CraftPostDB
 ## IconTexture: Interface\Icons\Trade_Engraving
 ## Category: Professions
@@ -17,4 +17,5 @@ UI.lua
 Ad.lua
 Sniper.lua
 Tooltip.lua
+Raid.lua
 Commands.lua

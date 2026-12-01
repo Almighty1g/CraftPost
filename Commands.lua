@@ -7,6 +7,7 @@ local HELP = {
   "/craftpost all = every character. /craftpost find <text> = which character knows a recipe.",
   "Trade ad: /craftpost ad = post, ad list, ad <prof> = on/off, ad msg <text with {links}>, ad channel <trade|general|guild>, ad every <min>, ad preview. /craftpost button = show/hide the button.",
   "Customer finder: /craftpost snipe on|off|sound|test <message>. /craftpost reply = whisper the last customer.",
+  "Raid prep: /craftpost raid = what your characters can make for each class. /craftpost raid warrior = one class. Add 'discord' for Discord.",
   "Also: scan, debug, reset (clears this character), version.",
 }
 
@@ -58,6 +59,23 @@ SlashCmdList.CRAFTPOST = function(msg)
   if first == "snipe" or first == "customers" then ns.snipeCommand(rest); return end
   if first == "reply" then ns.reply(); return end
   if first == "find" or first == "who" then showFind(rest); return end
+  if first == "raid" then
+    local low = rest:lower()
+    local style = low:find("%f[%w]discord%f[%W]") and "discord" or (low:find("%f[%w]plain%f[%W]") and "plain" or "list")
+    local word = low:gsub("%f[%w]discord%f[%W]", ""):gsub("%f[%w]plain%f[%W]", ""):match("%S+")
+    local class = ns.raidClass(word)
+    if word and not class then
+      ns.say("no class '" .. word .. "'. Try: " .. table.concat(ns.RAID_CLASSES, ", "):lower()); return
+    end
+    local text, total, n = ns.buildRaid(class, style)
+    if not text then
+      ns.say("none of your saved recipes are raid prep" .. (class and (" for " .. class) or "") .. ". Open your profession windows first.")
+      return
+    end
+    if style == "discord" then text = ns.discordPages(text) end
+    show(text, total, n, n == 1 and "class" or "classes")
+    return
+  end
   if first == "help" then for _, l in ipairs(HELP) do ns.say(l) end; return end
   if first == "version" then ns.say("version " .. ns.VERSION); return end
   if first == "debug" then debug(); return end
