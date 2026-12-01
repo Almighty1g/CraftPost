@@ -33,7 +33,11 @@ local function debug()
     has(T and T.GetTradeSkillListLink), has(GetTradeSkillListLink), has(GetCraftListLink)))
   ns.say("link now: " .. tostring(ns.profLink()) .. "  viewing someone else: " .. tostring(ns.viewingOther()))
   local c = ns.db()[ns.charKey()] or {}
-  for prof, data in pairs(c) do ns.say("  saved " .. prof .. ": " .. data.count .. " recipes, " .. (data.link and "has link" or "no link")) end
+  for prof, data in pairs(c) do
+    if type(data) == "table" and data.groups then
+      ns.say("  saved " .. prof .. ": " .. data.count .. " recipes, " .. (data.link and "has link" or "no link"))
+    end
+  end
   ns.say("events seen: " .. table.concat(ns.seenEvents, ", "))
 end
 
@@ -66,14 +70,15 @@ SlashCmdList.CRAFTPOST = function(msg)
     return
   end
   if first == "scan" then
-    ns.scanAll(true)
-    local c = ns.db()[ns.charKey()]
-    local n = 0; if c then for _ in pairs(c) do n = n + 1 end end
-    ns.say("scanned. Professions saved: " .. n)
+    local result, n = ns.scanAll(true)
+    if result == "updated" then ns.say(("scanned: %d recipes saved."):format(n))
+    elseif result == "other" then ns.say("this window is someone else's profession (a link, guild or NPC view), so nothing was saved.")
+    else ns.say("nothing scanned. Open one of your profession windows first.") end
     return
   end
   if first == "reset" then
     ns.db()[ns.charKey()] = nil
+    if ns.clearLead then ns.clearLead() end
     ns.indexDirty, ns.rulesDirty = true, true
     ns.say("cleared saved recipes for this character.")
     return
@@ -101,10 +106,6 @@ SlashCmdList.CRAFTPOST = function(msg)
       or "nothing saved yet. Open a profession window once, then try again.")
     return
   end
-  if style == "discord" then
-    local parts
-    text, parts = ns.discordText(text)
-    if parts > 1 then what = what .. (" (%d Discord messages)"):format(parts) end
-  end
+  if style == "discord" then text = ns.discordPages(text) end
   show(text, total, n, what)
 end

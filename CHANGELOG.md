@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1
+- Fix: customer finder no longer ignores buyers who say "will tip". Seller lines ("tips welcome", "for tips", "your mats") are still ignored.
+- Fix: customer finder keeps the rank and slot. "Need minor agi boots" no longer offers Greater Agility, and a gloves request no longer offers a weapon enchant. When more than one of your recipes fits, the reply asks which one.
+- Fix: a guild, linked or NPC profession window could be saved as yours on some clients. Fixed, and a full scan from the modern profession API now replaces the saved list, which clears anything saved by mistake.
+- Fix: characters are saved by their unique character ID, so two WoW Forever characters with the same first name no longer share a list. Old lists move over on first login.
+- Fix: a two-part ad no longer sends part 2 to a different channel after `ad channel` or `ad msg`. A part that fails to send is kept for the next click. `trade` no longer matches "Trade (Services)". No message goes over 255 characters.
+- Fix: `/craftpost reply` drops leads older than 10 minutes, or after `snipe off` or `reset`, and rechecks your recipes first.
+- Discord output: the copy box shows one message at a time with Prev / Next, so each Ctrl+C is one Discord message. Long lines no longer split an emoji in half.
+- Tooltip says "no match in your saved scans" instead of "not learned", and adds the realm when two characters share a name.
+- `/craftpost scan` says whether it saved, skipped someone else's window, or found nothing.
+
 ## 1.3.0
 - Fix: a filtered profession window (Have Materials, search, collapsed categories) no longer shrinks the saved list. Scans are merged; recipes are never dropped (`/craftpost reset` clears).
 - Fix: scans wait half a second after the burst of update events instead of rescanning on every event (no stutter while crafting).

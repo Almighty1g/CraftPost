@@ -21,8 +21,11 @@ ns.PROF_ALIASES = {
 local INTENT = { lf = true, lfe = true, looking = true, need = true, needs = true, needing = true, wtb = true,
   anyone = true, any = true, anybody = true, someone = true, somebody = true, who = true }
 -- someone selling or advertising (ignored: that's another crafter, not a customer)
-local NOT_CUSTOMER = { wts = true, wtt = true, selling = true, lfw = true, tips = true, tip = true, crafting = true,
-  lfwork = true }
+-- ("tip" alone isn't here: "LF enchanter, will tip" is a customer. Sellers say it in the phrases below.)
+local NOT_CUSTOMER = { wts = true, wtt = true, selling = true, lfw = true, crafting = true, lfwork = true }
+local SELLER_PHRASES = { "tips? appreciated", "tips? welcome", "tips? accepted", "tips? optional", "for tips",
+  "your mats", "ur mats", "free of charge", "taking orders" }
+local RANKS = { minor = 1, lesser = 1, greater = 1, superior = 1, major = 1 }
 
 -- stat / slot words in enchant names, plus what people type for them
 local WORD_ALIASES = {
@@ -35,7 +38,13 @@ local WORD_ALIASES = {
 }
 local GENERIC = { agility = 1, strength = 1, stamina = 1, intellect = 1, spirit = 1, health = 1, mana = 1,
   defense = 1, armor = 1 }
-local FILLER = { minor = 1, lesser = 1, greater = 1, superior = 1, major = 1, of = 1, the = 1, ["and"] = 1, a = 1 }
+local FILLER = { of = 1, the = 1, ["and"] = 1, a = 1 }
+-- every word that names a slot, for spotting a request for a different slot
+local SLOT_WORDS = {}
+for _, slot in ipairs({ "boots", "bracer", "gloves", "cloak", "chest", "shield", "weapon", "2h" }) do
+  for _, w in ipairs(WORD_ALIASES[slot]) do SLOT_WORDS[w] = slot end
+end
+SLOT_WORDS.back, SLOT_WORDS.hands, SLOT_WORDS.feet = nil, nil, nil   -- too common in normal chat
 
 local function words(text)
   local list, set = {}, {}
@@ -66,13 +75,16 @@ local function buildRules()
         for _, name in ipairs(g.items) do
           local slot, rest = name:match("^Enchant (.-) %- (.+)$")
           if slot then
-            local need = {}
-            for w in rest:lower():gmatch("[%w']+") do if not FILLER[w] then table.insert(need, w) end end
+            local need, rank = {}, nil
+            for w in rest:lower():gmatch("[%w']+") do
+              if RANKS[w] then rank = w elseif not FILLER[w] then table.insert(need, w) end
+            end
             local distinctive = false
             for _, w in ipairs(need) do if not GENERIC[w] then distinctive = true end end
             local s = slot:lower()
             table.insert(rules.recipes, { name = name, prof = prof,
-              slots = s == "2h weapon" and { "2h", "weapon" } or { s }, need = need, distinctive = distinctive })
+              slots = s == "2h weapon" and { "2h", "weapon" } or { s }, need = need, rank = rank,
+              distinctive = distinctive })
           elseif #name >= 6 then
             table.insert(rules.recipes, { name = name, prof = prof, phrase = name:lower() })
           end
@@ -89,12 +101,19 @@ function ns.matchRequest(msg)
   local list, set = words(msg)
   if #list == 0 then return nil end
   for w in pairs(set) do if NOT_CUSTOMER[w] then return nil end end
+  local low = msg:lower()
+  for _, p in ipairs(SELLER_PHRASES) do if low:find(p) then return nil end end
   local asking = false
   for w in pairs(set) do if INTENT[w] then asking = true; break end end
   if not asking and not msg:find("?", 1, true) then return nil end
   local r = buildRules()
   local hit = { recipes = {} }
-  local low = msg:lower()
+  local askedRank, askedSlots = nil, {}
+  for w in pairs(set) do
+    if RANKS[w] then askedRank = w end
+    if SLOT_WORDS[w] then askedSlots[SLOT_WORDS[w]] = true end
+  end
+  local anySlot = next(askedSlots) ~= nil
   for _, rule in ipairs(r.recipes) do
     local ok = false
     if rule.phrase then
@@ -106,6 +125,13 @@ function ns.matchRequest(msg)
         -- "agility" alone is too vague; it also needs the slot ("agi boots")
         local slotOk = false
         for _, s in ipairs(rule.slots) do if anyAlias(set, s) then slotOk = true end end
+        ok = slotOk
+      end
+      -- "minor agi boots" must not match Greater Agility; "crusader gloves" must not match a weapon enchant
+      if ok and askedRank and rule.rank ~= askedRank then ok = false end
+      if ok and anySlot then
+        local slotOk = false
+        for _, s in ipairs(rule.slots) do if askedSlots[s] then slotOk = true end end
         ok = slotOk
       end
     end
@@ -141,16 +167,27 @@ end
 function ns.replyText(hit)
   local c = ns.db()[ns.charKey()] or {}
   local data = c[hit.prof] or {}
-  local what = (#hit.recipes > 0) and hit.recipes[1]:gsub("^Enchant ", "") or hit.prof:lower()
   local link = data.link or ("[" .. hit.prof .. (data.level and (" " .. data.level) or "") .. "]")
-  return ("Hi! I can do %s. %s - your mats, tips welcome."):format(what, link)
+  local n = #hit.recipes
+  if n == 1 then
+    return ("Hi! I can do %s. %s - your mats, tips welcome."):format((hit.recipes[1]:gsub("^Enchant ", "")), link)
+  elseif n > 1 then
+    -- more than one fits: ask instead of promising the wrong one
+    local names = {}
+    for i = 1, math.min(3, n) do names[i] = (hit.recipes[i]:gsub("^Enchant ", "")) end
+    return ("Hi! Which one do you need? I have %s. %s - your mats, tips welcome."):format(table.concat(names, " / "), link)
+  end
+  return ("Hi! I can help with %s. %s - your mats, tips welcome."):format(hit.prof:lower(), link)
 end
+
+local LEAD_TTL = 600   -- a customer lead is stale after 10 minutes
+function ns.clearLead() last = nil end
 
 local function alert(sender, msg, hit)
   local now = time()
   if recent[sender] and now - recent[sender] < 90 then return end
   recent[sender] = now
-  last = { name = sender, hit = hit }
+  last = { name = sender, hit = hit, msg = msg, at = now }
   local s = ns.snipeSettings()
   if s.sound and PlaySound then
     pcall(PlaySound, (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
@@ -164,7 +201,13 @@ end
 
 function ns.reply()
   if not last then ns.say("no customer yet."); return end
-  ns.openChat("/w " .. last.name .. " " .. ns.replyText(last.hit))
+  local age = time() - last.at
+  if age > LEAD_TTL then last = nil; ns.say("the last customer was over 10 minutes ago, so that lead is dropped."); return end
+  -- check again against what you know now (you may have reset or changed lists since)
+  local hit = ns.matchRequest(last.msg)
+  if not hit then last = nil; ns.say("you no longer match that customer's request."); return end
+  ns.say(("replying to %s (%dm ago): %s"):format(shortName(last.name), math.floor(age / 60), last.msg))
+  ns.openChat("/w " .. last.name .. " " .. ns.replyText(hit))
 end
 CraftPost_Reply = ns.reply   -- key binding
 
@@ -189,6 +232,7 @@ function ns.snipeCommand(rest)
   cmd = (cmd or ""):lower()
   if cmd == "on" or cmd == "off" then
     s.on = cmd == "on"
+    if not s.on then last = nil end
   elseif cmd == "sound" then
     s.sound = not s.sound
   elseif cmd == "test" then
