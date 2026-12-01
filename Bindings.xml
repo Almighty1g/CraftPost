@@ -1,0 +1,4 @@
+<Bindings>
+  <Binding name="CRAFTPOST_POSTAD" header="CRAFTPOST" category="ADDONS">CraftPost_PostAd()</Binding>
+  <Binding name="CRAFTPOST_REPLY" category="ADDONS">CraftPost_Reply()</Binding>
+</Bindings>

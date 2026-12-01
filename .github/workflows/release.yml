@@ -1,0 +1,23 @@
+# Push a tag like v1.3.0 -> builds the zip, makes a GitHub release, and uploads to CurseForge.
+# CurseForge upload needs:
+#   1. "## X-Curse-Project-ID: <id>" in CraftPost.toc (from the CurseForge project page)
+#   2. a repo secret named CF_API_KEY (CurseForge > My Account > API Tokens)
+# Without them it still builds the GitHub release and skips CurseForge.
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit && luajit tests/run.lua
+      - uses: BigWigsMods/packager@v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
