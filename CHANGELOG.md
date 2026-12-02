@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.2
+- Fix: Fishing is no longer saved as a profession. On WoW Forever the Fishing window shows your Cooking recipes, so lists showed a duplicate "Fishing (1)" section. Old Fishing lists are removed on first login.
+
 ## 1.4.1
 - Fix: customer finder no longer pings you for an item you can't make. "LF tailor w/ runecloth bags" used to match on the word "tailor" alone. Now, when a request names or links an item, you only get pinged if you know a matching recipe.
 - Fix: a profession below skill 75 no longer matches a bare "LF tailor" / "LF enchanter". Requests for a recipe you know still ping you at any skill.

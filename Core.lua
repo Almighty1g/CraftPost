@@ -1,11 +1,22 @@
 -- CraftPost core: saved data, merging scans, the all-characters recipe index.
 local _, ns = ...
 
-ns.VERSION = "1.4.1"
-ns.SKIP = { ["Beast Training"] = true }
+ns.VERSION = "1.4.2"
+-- Not real recipe lists. Fishing has no recipes; on WoW Forever its window shows the Cooking list,
+-- which was saved a second time as "Fishing (1)".
+ns.SKIP = { ["Beast Training"] = true, Fishing = true }
 
 function ns.db()
   CraftPostDB = CraftPostDB or {}
+  if not CraftPostDB.__skipPurged then
+    -- remove lists saved by older versions under a skipped name, on every character
+    for _, c in pairs(CraftPostDB) do
+      if type(c) == "table" then
+        for prof in pairs(ns.SKIP) do c[prof] = nil end
+      end
+    end
+    CraftPostDB.__skipPurged = true
+  end
   return CraftPostDB
 end
 

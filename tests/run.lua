@@ -227,6 +227,13 @@ ns.rulesDirty = true
 check("level 1 tailor: no generic ping", hit("LF tailor") == nil)
 check("level 1 tailor: known recipe still pings", hit("WTB Linen Bag") ~= nil)
 
+-- 8c. 1.4.2: Fishing is never saved, and old Fishing lists are purged
+check("fishing not stored", ns.store("Fishing", { group("Fish", { "Baked Salmon" }) }, 1, 1) == nil and CraftPostDB[G].Fishing == nil)
+CraftPostDB.__skipPurged = nil
+CraftPostDB[G].Fishing = { groups = { group("", { "Baked Salmon" }) }, count = 1, level = 1 }
+ns.db()
+check("old fishing purged", CraftPostDB[G].Fishing == nil and CraftPostDB[G].Tailoring ~= nil)
+
 -- 9. slash command smoke test (no errors)
 local okCmd, err = pcall(function()
   for _, c in ipairs({ "help", "find crusader", "snipe test LF enchanter", "ad preview", "ad list", "version", "raid", "raid war discord", "raid bogus" }) do
