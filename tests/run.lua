@@ -213,6 +213,20 @@ local at, _, ac = ns.buildRaid(nil, "discord")
 check("raid every class", at and ac >= 5 and at:find("__**Rogue raid prep**__", 1, true), ac)
 check("raid nothing", ns.buildRaid("Mage", "list") == nil or not ns.buildRaid("Mage", "list"):find("Crusader", 1, true))
 
+-- 8b. 1.4.1: a named item you can't make isn't a lead; low skill isn't a lead
+ns.store("Tailoring", { group("Bags", { "Linen Bag" }) }, 1, 150)
+ns.rulesDirty = true
+check("named item you lack", hit("LF Tailor w/ runecloth bags") == nil)
+check("item link you lack", hit("LF tailor |cff1eff00|Hitem:14046::::::::60:::::|h[Runecloth Bag]|h|r") == nil)
+h = hit("LF tailor for linen bag")
+check("named item you know", h and h.recipes[1] == "Linen Bag", h and table.concat(h.recipes, ","))
+check("bare LF tailor still pings", hit("LF tailor") ~= nil)
+check("enchant slot still generic", hit("LF enchanter for boots") ~= nil)
+ns.store("Tailoring", { group("Bags", { "Linen Bag" }) }, 1, 1)
+ns.rulesDirty = true
+check("level 1 tailor: no generic ping", hit("LF tailor") == nil)
+check("level 1 tailor: known recipe still pings", hit("WTB Linen Bag") ~= nil)
+
 -- 9. slash command smoke test (no errors)
 local okCmd, err = pcall(function()
   for _, c in ipairs({ "help", "find crusader", "snipe test LF enchanter", "ad preview", "ad list", "version", "raid", "raid war discord", "raid bogus" }) do
