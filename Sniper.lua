@@ -26,6 +26,15 @@ local NOT_CUSTOMER = { wts = true, wtt = true, selling = true, lfw = true, craft
 local SELLER_PHRASES = { "tips? appreciated", "tips? welcome", "tips? accepted", "tips? optional", "for tips",
   "your mats", "ur mats", "free of charge", "taking orders" }
 local RANKS = { minor = 1, lesser = 1, greater = 1, superior = 1, major = 1 }
+-- words that name a crafted item: "LF tailor w/ runecloth bags" is a request for that item, so a
+-- profession-only match isn't enough (you must know a recipe that matches it)
+local ITEM_WORDS = {}
+for w in ([[bag bags robe robes pants leggings shirt shirts vest tunic belt hat cap helm mantle shoulders
+  potion potions pot pots flask flasks elixir elixirs oil oils scope scopes gun rifle bomb bombs
+  sword axe mace dagger hammer staff ring rings necklace runecloth mageweave silk wool linen
+  felcloth netherweave]]):gmatch("%a+") do ITEM_WORDS[w] = true end
+-- below this skill, a bare "LF tailor" isn't a lead (an apprentice can't make what people ask for)
+local MIN_GENERIC_LEVEL = 75
 
 -- stat / slot words in enchant names, plus what people type for them
 local WORD_ALIASES = {
@@ -70,7 +79,9 @@ local function buildRules()
   local c = ns.db()[key] or {}
   for prof, data in pairs(c) do
     if type(data) == "table" and data.groups then
-      if ns.PROF_ALIASES[prof] then table.insert(rules.profs, prof) end
+      if ns.PROF_ALIASES[prof] and not (tonumber(data.level) and tonumber(data.level) < MIN_GENERIC_LEVEL) then
+        table.insert(rules.profs, prof)
+      end
       for _, g in ipairs(data.groups) do
         for _, name in ipairs(g.items) do
           local slot, rest = name:match("^Enchant (.-) %- (.+)$")
@@ -138,6 +149,9 @@ function ns.matchRequest(msg)
     if ok then table.insert(hit.recipes, rule.name); hit.prof = hit.prof or rule.prof end
   end
   if not hit.prof then
+    -- the message names an item (or links one) and none of your recipes is it: not your customer
+    if msg:find("|Hitem:", 1, true) then return nil end
+    for w in pairs(set) do if ITEM_WORDS[w] then return nil end end
     for _, prof in ipairs(r.profs) do
       for _, alias in ipairs(ns.PROF_ALIASES[prof]) do
         if set[alias] then hit.prof = prof; break end

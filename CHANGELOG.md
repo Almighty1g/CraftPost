@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+- Fix: customer finder no longer pings you for an item you can't make. "LF tailor w/ runecloth bags" used to match on the word "tailor" alone. Now, when a request names or links an item, you only get pinged if you know a matching recipe.
+- Fix: a profession below skill 75 no longer matches a bare "LF tailor" / "LF enchanter". Requests for a recipe you know still ping you at any skill.
+
 ## 1.4.0
 - New: raid prep. `/craftpost raid` lists, for every class, the flasks, elixirs, potions, food, enchants, weapon oils/stones and engineering items your characters can make, with who makes each. `/craftpost raid warrior` shows one class; add `discord` for Discord pages. Lists follow the WoW Forever raid prep guide (Natural flasks, Elixir of Greater Strength, Elixir of Brute Force, Elixir of the Sages, Mageblood Elixir, Flask of Chromatic Resistance). Only recipes in your saved scans appear.
 

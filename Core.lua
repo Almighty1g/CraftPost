@@ -1,7 +1,7 @@
 -- CraftPost core: saved data, merging scans, the all-characters recipe index.
 local _, ns = ...
 
-ns.VERSION = "1.4.0"
+ns.VERSION = "1.4.1"
 ns.SKIP = { ["Beast Training"] = true }
 
 function ns.db()
